@@ -1,0 +1,17 @@
+@page "/"
+@inject RastreioHub.Application.Abstracoes.IUsuarioAtual Usuario
+
+<PageTitle>Visão geral · RastreioHub</PageTitle>
+
+<Cabecalho Titulo="Visão geral" />
+
+<div class="mx-auto max-w-[1220px] px-5 py-8 sm:px-8 lg:px-10 lg:py-10">
+    <section class="mb-8">
+        <p class="text-sm font-medium text-primaria">Olá, @Usuario.Nome</p>
+        <h1 class="mt-1 text-[28px] font-bold tracking-[-0.8px] sm:text-[32px]">Acompanhe suas encomendas</h1>
+        <p class="mt-2 text-sm text-[#787c88]">Todas as suas entregas, de qualquer loja, em um só lugar.</p>
+    </section>
+
+    <CardsResumo />
+    <ListaEncomendas />
+</div>

@@ -1,0 +1,36 @@
+@implements IDisposable
+@inject IEncomendaService Encomendas
+@inject AtualizacoesDoUsuario Atualizacoes
+
+<section class="mb-8 grid gap-3 sm:grid-cols-3">
+    <div class="flex items-center gap-4 rounded-2xl border border-[#e8e9ee] bg-white p-4 sm:p-5">
+        <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-[#eeebff] text-[#7156df]"><Icone Nome="truck" /></span>
+        <div><p class="text-[23px] font-bold leading-none">@(_resumo?.Ativas ?? 0)</p><p class="mt-1.5 text-xs text-[#7c7f8a]">Encomendas ativas</p></div>
+    </div>
+    <div class="flex items-center gap-4 rounded-2xl border border-[#e8e9ee] bg-white p-4 sm:p-5">
+        <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-[#fff3dd] text-[#9b630d]"><Icone Nome="clock" /></span>
+        <div><p class="text-[23px] font-bold leading-none">@(_resumo?.Paradas ?? 0)</p><p class="mt-1.5 text-xs text-[#7c7f8a]">Paradas há +7 dias</p></div>
+    </div>
+    <div class="flex items-center gap-4 rounded-2xl border border-[#e8e9ee] bg-white p-4 sm:p-5">
+        <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-[#e8f8ef] text-[#218456]"><Icone Nome="check" /></span>
+        <div><p class="text-[23px] font-bold leading-none">@(_resumo?.EntreguesNoMes ?? 0)</p><p class="mt-1.5 text-xs text-[#7c7f8a]">Entregues este mês</p></div>
+    </div>
+</section>
+
+@code {
+    private ResumoPainel? _resumo;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Atualizacoes.Mudou += AoMudar;
+        _resumo = await Encomendas.ObterResumoAsync();
+    }
+
+    private Task AoMudar() => InvokeAsync(async () =>
+    {
+        _resumo = await Encomendas.ObterResumoAsync();
+        StateHasChanged();
+    });
+
+    public void Dispose() => Atualizacoes.Mudou -= AoMudar;
+}

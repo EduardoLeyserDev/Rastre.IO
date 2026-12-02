@@ -1,0 +1,58 @@
+@implements IDisposable
+@inject IEncomendaService Encomendas
+@inject AtualizacoesDoUsuario Atualizacoes
+@inject TimeProvider Relogio
+
+<header class="flex h-[74px] items-center justify-between border-b border-borda bg-white px-5 sm:px-8 lg:px-10">
+    <a href="" class="flex items-center gap-3 lg:hidden">
+        <span class="grid size-9 place-items-center rounded-xl bg-primaria text-white"><Icone Nome="box" /></span>
+        <span class="font-bold">RastreioHub</span>
+    </a>
+    <div class="hidden lg:block">
+        <p class="text-sm font-semibold">@Titulo</p>
+        <p class="mt-0.5 text-xs text-[#8b8e99]">@Apresentacao.DataPorExtenso(Relogio.GetUtcNow())</p>
+    </div>
+    <div class="flex items-center gap-2">
+        @* A tela de Novidades chega na fase 2; por enquanto o sino só sinaliza que há algo novo. *@
+        <span title="@(_novidades > 0 ? $"{_novidades} encomenda(s) com novidade" : "Sem novidades")"
+              class="relative grid size-10 place-items-center rounded-xl border border-[#e6e7ec] bg-white text-[#626672]">
+            <Icone Nome="bell" Tamanho="18" />
+            @if (_novidades > 0)
+            {
+                <span class="absolute right-2.5 top-2 size-1.5 rounded-full bg-primaria"></span>
+            }
+        </span>
+        <button type="button" @onclick="() => _mostrarNovoRastreio = true"
+                class="flex items-center gap-2 rounded-xl bg-primaria px-4 py-2.5 text-sm font-semibold text-white shadow-[0_6px_18px_rgba(114,88,232,0.22)] transition hover:bg-primaria-escura">
+            <Icone Nome="plus" Tamanho="18" /><span class="hidden sm:inline">Adicionar rastreio</span><span class="sm:hidden">Adicionar</span>
+        </button>
+    </div>
+</header>
+
+@if (_mostrarNovoRastreio)
+{
+    <NovoRastreioModal OnFechar="() => _mostrarNovoRastreio = false" />
+}
+
+@code {
+    [Parameter, EditorRequired] public string Titulo { get; set; } = string.Empty;
+
+    private bool _mostrarNovoRastreio;
+    private int _novidades;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Atualizacoes.Mudou += AoMudar;
+        await CarregarAsync();
+    }
+
+    private async Task CarregarAsync() => _novidades = (await Encomendas.ObterResumoAsync()).ComNovidade;
+
+    private Task AoMudar() => InvokeAsync(async () =>
+    {
+        await CarregarAsync();
+        StateHasChanged();
+    });
+
+    public void Dispose() => Atualizacoes.Mudou -= AoMudar;
+}

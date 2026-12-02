@@ -1,0 +1,29 @@
+@page "/encomendas"
+@page "/encomendas/arquivadas"
+@inject NavigationManager Navegacao
+
+<PageTitle>Encomendas · RastreioHub</PageTitle>
+
+<Cabecalho Titulo="Encomendas" />
+
+<div class="mx-auto max-w-[1220px] px-5 py-8 sm:px-8 lg:px-10 lg:py-10">
+    <section class="mb-6">
+        <h1 class="text-[28px] font-bold tracking-[-0.8px]">Encomendas</h1>
+        <div class="mt-4 inline-flex rounded-xl border border-[#e2e3e8] bg-white p-1">
+            <a href="encomendas" class="@ClassesAba(!Arquivadas)">Ativas</a>
+            <a href="encomendas/arquivadas" class="@ClassesAba(Arquivadas)">Arquivadas</a>
+        </div>
+    </section>
+
+    <ListaEncomendas Arquivadas="Arquivadas"
+                     Titulo="@(Arquivadas ? "Arquivadas" : "Em acompanhamento")"
+                     Subtitulo="@(Arquivadas ? "Não são mais consultadas" : "Atualizadas automaticamente em segundo plano")" />
+</div>
+
+@code {
+    private bool Arquivadas => Navegacao.ToBaseRelativePath(Navegacao.Uri).StartsWith("encomendas/arquivadas", StringComparison.OrdinalIgnoreCase);
+
+    private static string ClassesAba(bool ativa) =>
+        "rounded-lg px-4 py-2 text-xs font-semibold transition " +
+        (ativa ? "bg-[#272933] text-white" : "text-[#6f727e] hover:text-[#242630]");
+}

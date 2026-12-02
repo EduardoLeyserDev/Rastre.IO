@@ -1,0 +1,56 @@
+/* Fonte do Tailwind. O CSS final (wwwroot/app.css) é gerado: não edite aquele arquivo. */
+@import "tailwindcss" source(none);
+
+@source "../Components";
+@source "../Ui";
+
+@theme {
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+
+  --color-primaria: #7258e8;
+  --color-primaria-escura: #6248d2;
+  --color-primaria-suave: #f0edff;
+  --color-fundo: #f7f8fb;
+  --color-texto: #171a22;
+  --color-borda: #e7e9ef;
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    @apply bg-fundo font-sans text-texto;
+  }
+
+  button,
+  select {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+}
+
+/* Mensagens de validação do EditForm */
+@layer components {
+  .validation-message {
+    @apply mt-1.5 text-xs font-medium text-[#c4362c];
+  }
+}
+
+/* Barra de erro padrão do Blazor */
+#blazor-error-ui {
+  @apply fixed inset-x-0 bottom-0 z-[100] hidden items-center gap-3 bg-[#fff4d6] px-5 py-3 text-sm shadow-lg;
+}
+
+#blazor-error-ui .reload {
+  @apply font-semibold text-primaria underline;
+}
+
+#blazor-error-ui .dismiss {
+  @apply ml-auto cursor-pointer;
+}

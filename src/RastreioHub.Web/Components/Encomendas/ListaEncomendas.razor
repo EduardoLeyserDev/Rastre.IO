@@ -1,0 +1,138 @@
+@implements IDisposable
+@inject IEncomendaService Encomendas
+@inject AtualizacoesDoUsuario Atualizacoes
+@inject TimeProvider Relogio
+
+<section>
+    <div class="mb-4 flex flex-col justify-between gap-4 md:flex-row md:items-center">
+        <div>
+            <h2 class="text-lg font-bold tracking-[-0.3px]">@Titulo</h2>
+            <p class="mt-1 text-xs text-[#858894]">@Subtitulo</p>
+        </div>
+        <label class="flex h-10 w-full items-center gap-2 rounded-xl border border-[#e1e3e9] bg-white px-3 text-[#92959f] md:w-[270px]">
+            <Icone Nome="search" Tamanho="17" />
+            <input @bind="_busca" @bind:event="oninput" @bind:after="BuscarComAtrasoAsync" type="search" aria-label="Buscar encomendas"
+                   placeholder="Buscar código, loja ou produto..."
+                   class="min-w-0 flex-1 bg-transparent text-sm text-[#252731] outline-none placeholder:text-[#a0a3ac]" />
+        </label>
+    </div>
+
+    @if (_itens.Count > 0)
+    {
+        <div class="mb-4 flex gap-2 overflow-x-auto pb-1">
+            <button type="button" @onclick="() => _statusSelecionado = null" class="@ClassesFiltro(_statusSelecionado is null)">
+                Todos <span class="ml-1 opacity-60">@_itens.Count</span>
+            </button>
+            @foreach (var grupo in _itens.GroupBy(i => i.Status).OrderBy(g => g.Key))
+            {
+                var status = grupo.Key;
+                <button type="button" @onclick="() => _statusSelecionado = status" class="@ClassesFiltro(_statusSelecionado == status)">
+                    @status.Rotulo() <span class="ml-1 opacity-60">@grupo.Count()</span>
+                </button>
+            }
+        </div>
+    }
+
+    <div class="space-y-3">
+        @if (_carregando)
+        {
+            <div class="h-28 animate-pulse rounded-2xl border border-[#e6e8ed] bg-white"></div>
+        }
+        else if (Visiveis.Count == 0)
+        {
+            <div class="rounded-2xl border border-dashed border-[#d9dbe2] bg-white py-14 text-center">
+                @if (string.IsNullOrWhiteSpace(_busca) && _itens.Count == 0)
+                {
+                    <p class="font-semibold">@(Arquivadas ? "Nenhuma encomenda arquivada" : "Nenhuma encomenda por aqui")</p>
+                    <p class="mt-1 text-sm text-[#8b8e98]">@(Arquivadas ? "Entregues há mais de 7 dias são arquivadas automaticamente." : "Clique em \"Adicionar rastreio\" para começar.")</p>
+                }
+                else
+                {
+                    <p class="font-semibold">Nenhuma encomenda encontrada</p>
+                    <p class="mt-1 text-sm text-[#8b8e98]">Tente buscar por outro código, loja ou produto.</p>
+                }
+            </div>
+        }
+        else
+        {
+            var agora = Relogio.GetUtcNow();
+            @foreach (var item in Visiveis)
+            {
+                <CardEncomenda @key="item.Id" Encomenda="item" Agora="agora" OnAbrir="id => _selecionada = id" />
+            }
+        }
+    </div>
+</section>
+
+@if (_selecionada is { } id)
+{
+    <DetalheEncomenda @key="id" EncomendaId="id" OnFechar="() => _selecionada = null" />
+}
+
+@code {
+    [Parameter] public bool Arquivadas { get; set; }
+    [Parameter] public string Titulo { get; set; } = "Suas encomendas";
+    [Parameter] public string Subtitulo { get; set; } = "Atualizadas automaticamente em segundo plano";
+
+    private IReadOnlyList<EncomendaResumo> _itens = [];
+    private StatusEncomenda? _statusSelecionado;
+    private string? _busca;
+    private bool _carregando = true;
+    private Guid? _selecionada;
+    private CancellationTokenSource? _atrasoBusca;
+
+    // O chip de status filtra o que já está na tela (sem nova ida ao banco).
+    private List<EncomendaResumo> Visiveis =>
+        _itens.Where(i => _statusSelecionado is null || i.Status == _statusSelecionado).ToList();
+
+    protected override void OnInitialized() => Atualizacoes.Mudou += AoMudar;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _statusSelecionado = null;
+        await CarregarAsync();
+    }
+
+    private async Task CarregarAsync()
+    {
+        _itens = await Encomendas.ListarAsync(new FiltroEncomendas(_busca, Arquivadas: Arquivadas));
+        _carregando = false;
+
+        // Se o status filtrado sumiu da lista (ex.: a encomenda avançou), volta para "Todos".
+        if (_statusSelecionado is { } s && _itens.All(i => i.Status != s))
+            _statusSelecionado = null;
+    }
+
+    /// <summary>Espera o usuário parar de digitar (250 ms) antes de consultar o banco.</summary>
+    private async Task BuscarComAtrasoAsync()
+    {
+        _atrasoBusca?.Cancel();
+        _atrasoBusca = new CancellationTokenSource();
+        try
+        {
+            await Task.Delay(250, _atrasoBusca.Token);
+            await CarregarAsync();
+        }
+        catch (TaskCanceledException)
+        {
+            // Outra tecla chegou antes: a busca mais nova assume.
+        }
+    }
+
+    private Task AoMudar() => InvokeAsync(async () =>
+    {
+        await CarregarAsync();
+        StateHasChanged();
+    });
+
+    private static string ClassesFiltro(bool ativo) =>
+        "whitespace-nowrap rounded-lg px-3.5 py-2 text-xs font-semibold transition " +
+        (ativo ? "bg-[#272933] text-white" : "border border-[#e2e3e8] bg-white text-[#6f727e] hover:border-[#c9cbd3]");
+
+    public void Dispose()
+    {
+        Atualizacoes.Mudou -= AoMudar;
+        _atrasoBusca?.Cancel();
+        _atrasoBusca?.Dispose();
+    }
+}

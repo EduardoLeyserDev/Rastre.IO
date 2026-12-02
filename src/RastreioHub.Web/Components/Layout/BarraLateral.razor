@@ -1,0 +1,52 @@
+@implements IDisposable
+@inject IEncomendaService Encomendas
+@inject AtualizacoesDoUsuario Atualizacoes
+@inject RastreioHub.Application.Abstracoes.IUsuarioAtual Usuario
+
+<aside class="fixed inset-y-0 left-0 z-20 hidden w-[236px] flex-col border-r border-borda bg-white px-4 py-6 lg:flex">
+    <a href="" class="flex items-center gap-3 px-3 text-[19px] font-bold tracking-[-0.4px]">
+        <span class="grid size-9 place-items-center rounded-xl bg-primaria text-white"><Icone Nome="box" /></span>
+        RastreioHub
+    </a>
+
+    <nav class="mt-10 space-y-1.5">
+        <NavLink href="" Match="NavLinkMatch.All" ActiveClass="!bg-primaria-suave !font-semibold !text-[#664bd8]"
+                 class="flex w-full items-center gap-3 rounded-xl px-3.5 py-3 text-sm font-medium text-[#707482] transition hover:bg-[#f6f6f9] hover:text-[#242630]">
+            <Icone Nome="grid" Tamanho="18" /> Visão geral
+        </NavLink>
+        <NavLink href="encomendas" ActiveClass="!bg-primaria-suave !font-semibold !text-[#664bd8]"
+                 class="flex w-full items-center gap-3 rounded-xl px-3.5 py-3 text-sm font-medium text-[#707482] transition hover:bg-[#f6f6f9] hover:text-[#242630]">
+            <Icone Nome="truck" Tamanho="19" /> Encomendas
+            <span class="ml-auto rounded-md bg-[#f0f1f4] px-2 py-0.5 text-[11px] text-[#6b6f7b]">@_quantidade</span>
+        </NavLink>
+    </nav>
+
+    <div class="mt-auto rounded-2xl bg-[#f7f5ff] p-4">
+        <span class="mb-3 grid size-9 place-items-center rounded-xl bg-white text-primaria shadow-sm"><Icone Nome="bell" Tamanho="18" /></span>
+        <p class="text-sm font-semibold">Tudo sob controle</p>
+        <p class="mt-1 text-xs leading-5 text-[#7b7e8a]">Consultamos suas encomendas automaticamente e avisamos quando houver novidades.</p>
+    </div>
+
+    <div class="mt-5 flex items-center gap-3 border-t border-[#ececf1] px-1 pt-5">
+        <div class="grid size-9 place-items-center rounded-full bg-[#d8ccff] text-xs font-bold text-[#5942b8]">@Apresentacao.Iniciais(Usuario.Nome)</div>
+        <div><p class="text-sm font-semibold">@Usuario.Nome</p><p class="text-[11px] text-[#8a8d97]">Conta de desenvolvimento</p></div>
+    </div>
+</aside>
+
+@code {
+    private int _quantidade;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Atualizacoes.Mudou += AoMudar;
+        _quantidade = await Encomendas.ContarAsync();
+    }
+
+    private Task AoMudar() => InvokeAsync(async () =>
+    {
+        _quantidade = await Encomendas.ContarAsync();
+        StateHasChanged();
+    });
+
+    public void Dispose() => Atualizacoes.Mudou -= AoMudar;
+}
